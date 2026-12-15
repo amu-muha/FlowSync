@@ -1,0 +1,11 @@
+.env
+bin/
+tmp/
+*.exe
+*.test
+*.out
+coverage.txt
+frontend/node_modules/
+frontend/dist/
+.DS_Store
+
