@@ -13,11 +13,15 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	amqp "github.com/rabbitmq/amqp091-go"
 
+	"flowsync/internal/auth"
 	"flowsync/internal/config"
 	"flowsync/internal/database"
+	"flowsync/internal/database/db"
+	appmw "flowsync/internal/middleware"
 )
 
 func main() {
@@ -72,11 +76,36 @@ func newRouter(cfg *config.Config, pool *pgxpool.Pool) http.Handler {
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
 
+	var queries db.Querier
+	if pool != nil {
+		queries = db.New(pool)
+	}
+	authSvc := auth.NewService(queries, cfg.JWTSecret, cfg.JWTAccessTTL, cfg.JWTRefreshTTL)
+	authHandler := auth.NewHandler(authSvc, func(req *http.Request) (uuid.UUID, bool) {
+		claims, ok := appmw.UserFromContext(req.Context())
+		if !ok {
+			return uuid.Nil, false
+		}
+		return claims.UserID, true
+	})
+
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Get("/health", healthHandler())
 		r.Get("/health/live", healthHandler())
 		r.Get("/health/ready", readyHandler(cfg, pool))
 		r.Get("/health/deep", deepHealthHandler(cfg, pool))
+
+		r.Route("/auth", func(r chi.Router) {
+			r.Post("/register", authHandler.Register)
+			r.Post("/login", authHandler.Login)
+			r.Post("/refresh", authHandler.Refresh)
+
+			r.Group(func(r chi.Router) {
+				r.Use(appmw.Authenticate(authSvc))
+				r.Post("/logout", authHandler.Logout)
+				r.Get("/me", authHandler.Me)
+			})
+		})
 	})
 
 	return r
