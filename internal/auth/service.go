@@ -201,7 +201,7 @@ func (s *Service) Refresh(ctx context.Context, rawRefreshToken string) (*TokenPa
 		return nil, fmt.Errorf("get refresh token: %w", err)
 	}
 
-	if rt.RevokedAt != nil || time.Now().UTC().After(rt.ExpiresAt) {
+	if rt.RevokedAt.Valid || time.Now().UTC().After(rt.ExpiresAt) {
 		return nil, ErrInvalidToken
 	}
 
