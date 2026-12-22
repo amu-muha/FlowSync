@@ -22,6 +22,8 @@ import (
 	"flowsync/internal/database"
 	"flowsync/internal/database/db"
 	appmw "flowsync/internal/middleware"
+	"flowsync/internal/order"
+	"flowsync/internal/product"
 )
 
 func main() {
@@ -89,6 +91,18 @@ func newRouter(cfg *config.Config, pool *pgxpool.Pool) http.Handler {
 		return claims.UserID, true
 	})
 
+	productSvc := product.NewService(pool, queries)
+	productHandler := product.NewHandler(productSvc)
+
+	orderSvc := order.NewService(pool, queries)
+	orderHandler := order.NewHandler(orderSvc, func(req *http.Request) (uuid.UUID, string, bool) {
+		claims, ok := appmw.UserFromContext(req.Context())
+		if !ok {
+			return uuid.Nil, "", false
+		}
+		return claims.UserID, claims.Role, true
+	})
+
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Get("/health", healthHandler())
 		r.Get("/health/live", healthHandler())
@@ -105,6 +119,28 @@ func newRouter(cfg *config.Config, pool *pgxpool.Pool) http.Handler {
 				r.Post("/logout", authHandler.Logout)
 				r.Get("/me", authHandler.Me)
 			})
+		})
+
+		r.Route("/products", func(r chi.Router) {
+			r.Get("/", productHandler.List)
+			r.Get("/{id}", productHandler.Get)
+
+			r.Group(func(r chi.Router) {
+				r.Use(appmw.Authenticate(authSvc))
+				r.With(appmw.RequireRole(auth.RoleAdmin, auth.RoleManager)).Post("/", productHandler.Create)
+				r.With(appmw.RequireRole(auth.RoleAdmin, auth.RoleManager)).Put("/{id}", productHandler.Update)
+				r.With(appmw.RequireRole(auth.RoleAdmin)).Delete("/{id}", productHandler.Deactivate)
+			})
+		})
+
+		r.Route("/orders", func(r chi.Router) {
+			r.Use(appmw.Authenticate(authSvc))
+			r.With(appmw.RequireRole(auth.RoleCustomer)).Post("/", orderHandler.PlaceOrder)
+			r.With(appmw.RequireRole(auth.RoleAdmin, auth.RoleManager)).Get("/", orderHandler.ListOrders)
+			r.With(appmw.RequireRole(auth.RoleCustomer)).Get("/my-orders", orderHandler.ListMyOrders)
+			r.Get("/{id}", orderHandler.GetOrder)
+			r.Post("/{id}/cancel", orderHandler.CancelOrder)
+			r.Get("/{id}/events", orderHandler.GetOrderEvents)
 		})
 	})
 
