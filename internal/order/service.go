@@ -404,3 +404,4 @@ func mapOrderSummary(r db.Order) OrderSummary {
 		UpdatedAt:     r.UpdatedAt,
 	}
 }
+
