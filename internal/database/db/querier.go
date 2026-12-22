@@ -11,14 +11,30 @@ import (
 )
 
 type Querier interface {
+	CancelOrder(ctx context.Context, id uuid.UUID) (Order, error)
+	CreateInventory(ctx context.Context, arg CreateInventoryParams) (Inventory, error)
+	CreateOrder(ctx context.Context, arg CreateOrderParams) (Order, error)
+	CreateOrderItem(ctx context.Context, arg CreateOrderItemParams) (OrderItem, error)
+	CreateOutboxEvent(ctx context.Context, arg CreateOutboxEventParams) (OutboxEvent, error)
+	CreateProduct(ctx context.Context, arg CreateProductParams) (Product, error)
 	CreateRefreshToken(ctx context.Context, arg CreateRefreshTokenParams) (RefreshToken, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (CreateUserRow, error)
+	DeactivateProduct(ctx context.Context, id uuid.UUID) (int64, error)
+	GetOrderByID(ctx context.Context, id uuid.UUID) (Order, error)
+	GetProductByID(ctx context.Context, id uuid.UUID) (GetProductByIDRow, error)
 	GetRefreshTokenByHash(ctx context.Context, tokenHash string) (RefreshToken, error)
 	GetUserByEmail(ctx context.Context, email string) (User, error)
 	GetUserByID(ctx context.Context, id uuid.UUID) (User, error)
+	ListActiveProducts(ctx context.Context, arg ListActiveProductsParams) ([]ListActiveProductsRow, error)
+	ListEventsByAggregateID(ctx context.Context, aggregateID uuid.UUID) ([]Event, error)
+	ListOrderItemsByOrderID(ctx context.Context, orderID uuid.UUID) ([]ListOrderItemsByOrderIDRow, error)
+	ListOrders(ctx context.Context, arg ListOrdersParams) ([]Order, error)
+	ListOrdersByUser(ctx context.Context, arg ListOrdersByUserParams) ([]Order, error)
 	PingDB(ctx context.Context) (int32, error)
 	RevokeRefreshToken(ctx context.Context, tokenHash string) error
 	RevokeUserRefreshTokens(ctx context.Context, userID uuid.UUID) error
+	UpdateInventoryAvailableQty(ctx context.Context, arg UpdateInventoryAvailableQtyParams) (Inventory, error)
+	UpdateProduct(ctx context.Context, arg UpdateProductParams) (Product, error)
 }
 
 var _ Querier = (*Queries)(nil)
