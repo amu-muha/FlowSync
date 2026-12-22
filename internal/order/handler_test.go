@@ -87,3 +87,4 @@ func TestCanViewOrder(t *testing.T) {
 		t.Fatal("admin should view any order")
 	}
 }
+
