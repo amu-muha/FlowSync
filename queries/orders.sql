@@ -50,3 +50,4 @@ SELECT id, event_id, event_type, aggregate_id, consumer_name, payload, status, e
 FROM events
 WHERE aggregate_id = $1
 ORDER BY created_at ASC;
+
