@@ -42,3 +42,4 @@ RETURNING product_id, available_qty, reserved_qty, updated_at;
 UPDATE products
 SET is_active = FALSE, updated_at = NOW()
 WHERE id = $1 AND is_active = TRUE;
+
