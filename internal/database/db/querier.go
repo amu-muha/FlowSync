@@ -13,6 +13,7 @@ import (
 type Querier interface {
 	CancelOrder(ctx context.Context, id uuid.UUID) (Order, error)
 	CreateInventory(ctx context.Context, arg CreateInventoryParams) (Inventory, error)
+	CreateNotification(ctx context.Context, arg CreateNotificationParams) error
 	CreateOrder(ctx context.Context, arg CreateOrderParams) (Order, error)
 	CreateOrderItem(ctx context.Context, arg CreateOrderItemParams) (OrderItem, error)
 	CreateOutboxEvent(ctx context.Context, arg CreateOutboxEventParams) (OutboxEvent, error)
@@ -20,6 +21,7 @@ type Querier interface {
 	CreateRefreshToken(ctx context.Context, arg CreateRefreshTokenParams) (RefreshToken, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (CreateUserRow, error)
 	DeactivateProduct(ctx context.Context, id uuid.UUID) (int64, error)
+	DeductInventory(ctx context.Context, arg DeductInventoryParams) (Inventory, error)
 	FetchUnpublishedOutboxEvents(ctx context.Context, limit int32) ([]OutboxEvent, error)
 	GetOrderByID(ctx context.Context, id uuid.UUID) (Order, error)
 	GetProductByID(ctx context.Context, id uuid.UUID) (GetProductByIDRow, error)
@@ -27,6 +29,7 @@ type Querier interface {
 	GetUserByEmail(ctx context.Context, email string) (User, error)
 	GetUserByID(ctx context.Context, id uuid.UUID) (User, error)
 	InsertDeadLetterEvent(ctx context.Context, arg InsertDeadLetterEventParams) (DeadLetterEvent, error)
+	InsertProcessedEventIfNotExists(ctx context.Context, arg InsertProcessedEventIfNotExistsParams) (uuid.UUID, error)
 	ListActiveProducts(ctx context.Context, arg ListActiveProductsParams) ([]ListActiveProductsRow, error)
 	ListEventsByAggregateID(ctx context.Context, aggregateID uuid.UUID) ([]Event, error)
 	ListOrderItemsByOrderID(ctx context.Context, orderID uuid.UUID) ([]ListOrderItemsByOrderIDRow, error)
@@ -36,9 +39,12 @@ type Querier interface {
 	MarkOutboxEventPublished(ctx context.Context, id uuid.UUID) error
 	MarkWorkerOffline(ctx context.Context, workerID string) error
 	PingDB(ctx context.Context) (int32, error)
+	RestoreInventory(ctx context.Context, arg RestoreInventoryParams) error
 	RevokeRefreshToken(ctx context.Context, tokenHash string) error
 	RevokeUserRefreshTokens(ctx context.Context, userID uuid.UUID) error
+	UpdateEventStatus(ctx context.Context, arg UpdateEventStatusParams) error
 	UpdateInventoryAvailableQty(ctx context.Context, arg UpdateInventoryAvailableQtyParams) (Inventory, error)
+	UpdateOrderStatus(ctx context.Context, arg UpdateOrderStatusParams) (Order, error)
 	UpdateProduct(ctx context.Context, arg UpdateProductParams) (Product, error)
 	UpsertWorkerHeartbeat(ctx context.Context, arg UpsertWorkerHeartbeatParams) error
 }
