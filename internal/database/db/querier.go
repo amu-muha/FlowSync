@@ -26,6 +26,7 @@ type Querier interface {
 	GetRefreshTokenByHash(ctx context.Context, tokenHash string) (RefreshToken, error)
 	GetUserByEmail(ctx context.Context, email string) (User, error)
 	GetUserByID(ctx context.Context, id uuid.UUID) (User, error)
+	InsertDeadLetterEvent(ctx context.Context, arg InsertDeadLetterEventParams) (DeadLetterEvent, error)
 	ListActiveProducts(ctx context.Context, arg ListActiveProductsParams) ([]ListActiveProductsRow, error)
 	ListEventsByAggregateID(ctx context.Context, aggregateID uuid.UUID) ([]Event, error)
 	ListOrderItemsByOrderID(ctx context.Context, orderID uuid.UUID) ([]ListOrderItemsByOrderIDRow, error)
@@ -33,11 +34,13 @@ type Querier interface {
 	ListOrdersByUser(ctx context.Context, arg ListOrdersByUserParams) ([]Order, error)
 	MarkOutboxEventFailed(ctx context.Context, arg MarkOutboxEventFailedParams) error
 	MarkOutboxEventPublished(ctx context.Context, id uuid.UUID) error
+	MarkWorkerOffline(ctx context.Context, workerID string) error
 	PingDB(ctx context.Context) (int32, error)
 	RevokeRefreshToken(ctx context.Context, tokenHash string) error
 	RevokeUserRefreshTokens(ctx context.Context, userID uuid.UUID) error
 	UpdateInventoryAvailableQty(ctx context.Context, arg UpdateInventoryAvailableQtyParams) (Inventory, error)
 	UpdateProduct(ctx context.Context, arg UpdateProductParams) (Product, error)
+	UpsertWorkerHeartbeat(ctx context.Context, arg UpsertWorkerHeartbeatParams) error
 }
 
 var _ Querier = (*Queries)(nil)
