@@ -16,7 +16,7 @@ func TestHealthEndpoints(t *testing.T) {
 		RabbitMQURL: "amqp://invalid:invalid@127.0.0.1:59999/",
 	}
 
-	router := newRouter(cfg, nil)
+	router := newRouter(cfg, nil, nil)
 
 	for _, path := range []string{"/api/v1/health", "/api/v1/health/live"} {
 		req := httptest.NewRequest(http.MethodGet, path, nil)

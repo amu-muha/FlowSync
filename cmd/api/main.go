@@ -24,6 +24,8 @@ import (
 	appmw "flowsync/internal/middleware"
 	"flowsync/internal/order"
 	"flowsync/internal/product"
+	"flowsync/internal/rabbitmq"
+	ws "flowsync/internal/websocket"
 )
 
 func main() {
@@ -46,7 +48,20 @@ func main() {
 		defer pool.Close()
 	}
 
-	r := newRouter(cfg, pool)
+	wsHub := ws.NewHub(logger)
+	mq, err := rabbitmq.Connect(cfg.RabbitMQURL)
+	if err != nil {
+		logger.Warn("rabbitmq not ready at startup; websocket fanout bridge disabled", "error", err)
+	} else {
+		defer func() { _ = mq.Close() }()
+		go func() {
+			if err := ws.StartFanoutBridge(ctx, mq, wsHub, logger); err != nil && ctx.Err() == nil {
+				logger.Error("websocket fanout bridge stopped", "error", err)
+			}
+		}()
+	}
+
+	r := newRouter(cfg, pool, wsHub)
 
 	srv := &http.Server{
 		Addr:              ":" + cfg.APIPort,
@@ -71,12 +86,16 @@ func main() {
 	}
 }
 
-func newRouter(cfg *config.Config, pool *pgxpool.Pool) http.Handler {
+func newRouter(cfg *config.Config, pool *pgxpool.Pool, wsHub *ws.Hub) http.Handler {
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID)
 	r.Use(middleware.RealIP)
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
+
+	if wsHub == nil {
+		wsHub = ws.NewHub(nil)
+	}
 
 	var queries db.Querier
 	if pool != nil {
@@ -103,7 +122,10 @@ func newRouter(cfg *config.Config, pool *pgxpool.Pool) http.Handler {
 		return claims.UserID, claims.Role, true
 	})
 
+	r.Get("/ws", ws.ServeWS(authSvc, wsHub))
+
 	r.Route("/api/v1", func(r chi.Router) {
+		r.Get("/ws", ws.ServeWS(authSvc, wsHub))
 		r.Get("/health", healthHandler())
 		r.Get("/health/live", healthHandler())
 		r.Get("/health/ready", readyHandler(cfg, pool))
