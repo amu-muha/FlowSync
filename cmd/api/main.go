@@ -26,6 +26,7 @@ import (
 	"flowsync/internal/order"
 	"flowsync/internal/product"
 	"flowsync/internal/rabbitmq"
+	"flowsync/internal/webhook"
 	ws "flowsync/internal/websocket"
 )
 
@@ -131,6 +132,9 @@ func newRouter(cfg *config.Config, pool *pgxpool.Pool, wsHub *ws.Hub) http.Handl
 		return claims.UserID, true
 	})
 
+	webhookSvc := webhook.NewService(webhook.NewPGXStore(pool), queries, cfg.PaymentWebhookSecret)
+	webhookHandler := webhook.NewHandler(webhookSvc)
+
 	r.Get("/ws", ws.ServeWS(authSvc, wsHub))
 
 	r.Route("/api/v1", func(r chi.Router) {
@@ -180,6 +184,17 @@ func newRouter(cfg *config.Config, pool *pgxpool.Pool, wsHub *ws.Hub) http.Handl
 			r.Get("/unread-count", notifHandler.UnreadCount)
 			r.Patch("/{id}/read", notifHandler.MarkRead)
 			r.Patch("/read-all", notifHandler.MarkAllRead)
+		})
+
+		r.Route("/webhooks", func(r chi.Router) {
+			r.Post("/payment", webhookHandler.ReceivePayment)
+
+			r.Group(func(r chi.Router) {
+				r.Use(appmw.Authenticate(authSvc))
+				r.Use(appmw.RequireRole(auth.RoleAdmin))
+				r.Get("/events", webhookHandler.ListEvents)
+				r.Get("/events/{id}", webhookHandler.GetEvent)
+			})
 		})
 	})
 
