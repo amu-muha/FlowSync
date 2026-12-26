@@ -22,6 +22,7 @@ import (
 	"flowsync/internal/database"
 	"flowsync/internal/database/db"
 	appmw "flowsync/internal/middleware"
+	"flowsync/internal/notification"
 	"flowsync/internal/order"
 	"flowsync/internal/product"
 	"flowsync/internal/rabbitmq"
@@ -122,6 +123,14 @@ func newRouter(cfg *config.Config, pool *pgxpool.Pool, wsHub *ws.Hub) http.Handl
 		return claims.UserID, claims.Role, true
 	})
 
+	notifHandler := notification.NewHandler(queries, func(req *http.Request) (uuid.UUID, bool) {
+		claims, ok := appmw.UserFromContext(req.Context())
+		if !ok {
+			return uuid.Nil, false
+		}
+		return claims.UserID, true
+	})
+
 	r.Get("/ws", ws.ServeWS(authSvc, wsHub))
 
 	r.Route("/api/v1", func(r chi.Router) {
@@ -163,6 +172,14 @@ func newRouter(cfg *config.Config, pool *pgxpool.Pool, wsHub *ws.Hub) http.Handl
 			r.Get("/{id}", orderHandler.GetOrder)
 			r.Post("/{id}/cancel", orderHandler.CancelOrder)
 			r.Get("/{id}/events", orderHandler.GetOrderEvents)
+		})
+
+		r.Route("/notifications", func(r chi.Router) {
+			r.Use(appmw.Authenticate(authSvc))
+			r.Get("/", notifHandler.List)
+			r.Get("/unread-count", notifHandler.UnreadCount)
+			r.Patch("/{id}/read", notifHandler.MarkRead)
+			r.Patch("/read-all", notifHandler.MarkAllRead)
 		})
 	})
 
