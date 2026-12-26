@@ -29,18 +29,22 @@ type Querier interface {
 	GetRefreshTokenByHash(ctx context.Context, tokenHash string) (RefreshToken, error)
 	GetUserByEmail(ctx context.Context, email string) (User, error)
 	GetUserByID(ctx context.Context, id uuid.UUID) (User, error)
+	GetWebhookEventByID(ctx context.Context, id uuid.UUID) (WebhookEvent, error)
 	InsertDeadLetterEvent(ctx context.Context, arg InsertDeadLetterEventParams) (DeadLetterEvent, error)
 	InsertProcessedEventIfNotExists(ctx context.Context, arg InsertProcessedEventIfNotExistsParams) (uuid.UUID, error)
+	InsertWebhookEvent(ctx context.Context, arg InsertWebhookEventParams) (WebhookEvent, error)
 	ListActiveProducts(ctx context.Context, arg ListActiveProductsParams) ([]ListActiveProductsRow, error)
 	ListEventsByAggregateID(ctx context.Context, aggregateID uuid.UUID) ([]Event, error)
 	ListOrderItemsByOrderID(ctx context.Context, orderID uuid.UUID) ([]ListOrderItemsByOrderIDRow, error)
 	ListOrders(ctx context.Context, arg ListOrdersParams) ([]Order, error)
 	ListOrdersByUser(ctx context.Context, arg ListOrdersByUserParams) ([]Order, error)
 	ListUserNotifications(ctx context.Context, arg ListUserNotificationsParams) ([]Notification, error)
+	ListWebhookEvents(ctx context.Context, arg ListWebhookEventsParams) ([]WebhookEvent, error)
 	MarkAllNotificationsRead(ctx context.Context, userID uuid.UUID) error
 	MarkNotificationRead(ctx context.Context, arg MarkNotificationReadParams) (int64, error)
 	MarkOutboxEventFailed(ctx context.Context, arg MarkOutboxEventFailedParams) error
 	MarkOutboxEventPublished(ctx context.Context, id uuid.UUID) error
+	MarkWebhookEventStatus(ctx context.Context, arg MarkWebhookEventStatusParams) error
 	MarkWorkerOffline(ctx context.Context, workerID string) error
 	PingDB(ctx context.Context) (int32, error)
 	RestoreInventory(ctx context.Context, arg RestoreInventoryParams) error
