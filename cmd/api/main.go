@@ -21,6 +21,7 @@ import (
 	"flowsync/internal/config"
 	"flowsync/internal/database"
 	"flowsync/internal/database/db"
+	"flowsync/internal/event"
 	appmw "flowsync/internal/middleware"
 	"flowsync/internal/notification"
 	"flowsync/internal/order"
@@ -28,6 +29,7 @@ import (
 	"flowsync/internal/rabbitmq"
 	"flowsync/internal/webhook"
 	ws "flowsync/internal/websocket"
+	"flowsync/internal/worker"
 )
 
 func main() {
@@ -135,6 +137,9 @@ func newRouter(cfg *config.Config, pool *pgxpool.Pool, wsHub *ws.Hub) http.Handl
 	webhookSvc := webhook.NewService(webhook.NewPGXStore(pool), queries, cfg.PaymentWebhookSecret)
 	webhookHandler := webhook.NewHandler(webhookSvc)
 
+	eventHandler := event.NewHandler(event.NewPGXStore(pool), queries)
+	workerHandler := worker.NewHandler(queries, cfg.WorkerHeartbeatInterval)
+
 	r.Get("/ws", ws.ServeWS(authSvc, wsHub))
 
 	r.Route("/api/v1", func(r chi.Router) {
@@ -195,6 +200,34 @@ func newRouter(cfg *config.Config, pool *pgxpool.Pool, wsHub *ws.Hub) http.Handl
 				r.Get("/events", webhookHandler.ListEvents)
 				r.Get("/events/{id}", webhookHandler.GetEvent)
 			})
+		})
+
+		r.Route("/events", func(r chi.Router) {
+			r.Use(appmw.Authenticate(authSvc))
+			r.Use(appmw.RequireRole(auth.RoleAdmin))
+			r.Get("/", eventHandler.ListEvents)
+			r.Get("/failed", eventHandler.ListFailedEvents)
+			r.Get("/statistics", eventHandler.Statistics)
+			r.Get("/{id}", eventHandler.GetEvent)
+			r.Post("/{id}/retry", eventHandler.RetryEvent)
+		})
+
+		r.Route("/workers", func(r chi.Router) {
+			r.Use(appmw.Authenticate(authSvc))
+			r.Use(appmw.RequireRole(auth.RoleAdmin))
+			r.Get("/", workerHandler.List)
+			r.Get("/health", workerHandler.Health)
+			r.Get("/statistics", workerHandler.Statistics)
+			r.Get("/{id}", workerHandler.Get)
+		})
+
+		r.Route("/dead-letters", func(r chi.Router) {
+			r.Use(appmw.Authenticate(authSvc))
+			r.Use(appmw.RequireRole(auth.RoleAdmin))
+			r.Get("/", eventHandler.ListDeadLetters)
+			r.Get("/{id}", eventHandler.GetDeadLetter)
+			r.Post("/{id}/replay", eventHandler.ReplayDeadLetter)
+			r.Delete("/{id}", eventHandler.DeleteDeadLetter)
 		})
 	})
 
