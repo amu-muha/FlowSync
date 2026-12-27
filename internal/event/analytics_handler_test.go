@@ -68,3 +68,4 @@ func TestAnalyticsHandlers(t *testing.T) {
 		})
 	}
 }
+
