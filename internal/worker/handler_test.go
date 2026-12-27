@@ -52,3 +52,4 @@ func TestWorkerHealthDetectsStaleHeartbeats(t *testing.T) {
 		t.Fatalf("got online=%d stale=%d, want 1 and 1", resp.Data.OnlineCount, resp.Data.StaleCount)
 	}
 }
+
