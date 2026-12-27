@@ -112,3 +112,4 @@ func TestNotificationHandlers(t *testing.T) {
 		t.Fatalf("PATCH /read-all failed: status=%d user=%s", rec.Code, q.markAllUser)
 	}
 }
+
