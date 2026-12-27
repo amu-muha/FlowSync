@@ -33,7 +33,105 @@ services:
       timeout: 5s
       retries: 10
 
+  migrate:
+    build: .
+    profiles: ["fullstack"]
+    command:
+      - goose
+      - -dir
+      - /app/migrations
+      - postgres
+      - postgres://${POSTGRES_USER:-flowsync}:${POSTGRES_PASSWORD:-flowsync}@postgres:5432/${POSTGRES_DB:-flowsync}?sslmode=disable
+      - up
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build: .
+    profiles: ["fullstack"]
+    command: ["api"]
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      API_PORT: 8080
+      DATABASE_URL: postgres://${POSTGRES_USER:-flowsync}:${POSTGRES_PASSWORD:-flowsync}@postgres:5432/${POSTGRES_DB:-flowsync}?sslmode=disable
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-flowsync}:${RABBITMQ_PASSWORD:-flowsync}@rabbitmq:5672/
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production-super-secret-key}
+      PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-change-me-webhook-secret}
+    ports:
+      - "${API_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  event-publisher:
+    build: .
+    profiles: ["fullstack"]
+    command: ["event-publisher"]
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-flowsync}:${POSTGRES_PASSWORD:-flowsync}@postgres:5432/${POSTGRES_DB:-flowsync}?sslmode=disable
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-flowsync}:${RABBITMQ_PASSWORD:-flowsync}@rabbitmq:5672/
+      OUTBOX_POLL_INTERVAL: ${OUTBOX_POLL_INTERVAL:-500ms}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  inventory-worker:
+    build: .
+    profiles: ["fullstack"]
+    command: ["inventory-worker"]
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-flowsync}:${POSTGRES_PASSWORD:-flowsync}@postgres:5432/${POSTGRES_DB:-flowsync}?sslmode=disable
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-flowsync}:${RABBITMQ_PASSWORD:-flowsync}@rabbitmq:5672/
+      WORKER_HEARTBEAT_INTERVAL: ${WORKER_HEARTBEAT_INTERVAL:-5s}
+      MAX_RETRY_ATTEMPTS: ${MAX_RETRY_ATTEMPTS:-5}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  email-worker:
+    build: .
+    profiles: ["fullstack"]
+    command: ["email-worker"]
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-flowsync}:${POSTGRES_PASSWORD:-flowsync}@postgres:5432/${POSTGRES_DB:-flowsync}?sslmode=disable
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-flowsync}:${RABBITMQ_PASSWORD:-flowsync}@rabbitmq:5672/
+      WORKER_HEARTBEAT_INTERVAL: ${WORKER_HEARTBEAT_INTERVAL:-5s}
+      MAX_RETRY_ATTEMPTS: ${MAX_RETRY_ATTEMPTS:-5}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    profiles: ["fullstack"]
+    ports:
+      - "3000:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+
 volumes:
   postgres_data:
   rabbitmq_data:
-
