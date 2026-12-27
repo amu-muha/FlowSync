@@ -67,3 +67,4 @@ func (h *AnalyticsHandler) Failures(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, true, "failure analytics retrieved", stats)
 }
+
