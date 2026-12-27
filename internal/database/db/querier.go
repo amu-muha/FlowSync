@@ -12,6 +12,7 @@ import (
 
 type Querier interface {
 	CancelOrder(ctx context.Context, id uuid.UUID) (Order, error)
+	CountUnpublishedOutboxEvents(ctx context.Context) (int64, error)
 	CountUnreadNotifications(ctx context.Context, userID uuid.UUID) (int64, error)
 	CreateInventory(ctx context.Context, arg CreateInventoryParams) (Inventory, error)
 	CreateNotification(ctx context.Context, arg CreateNotificationParams) error
@@ -28,6 +29,8 @@ type Querier interface {
 	GetDeadLetterEventByID(ctx context.Context, id uuid.UUID) (DeadLetterEvent, error)
 	GetEventByID(ctx context.Context, id uuid.UUID) (Event, error)
 	GetEventStatistics(ctx context.Context) (GetEventStatisticsRow, error)
+	GetFailureAnalytics(ctx context.Context) (GetFailureAnalyticsRow, error)
+	GetOrderAnalytics(ctx context.Context) (GetOrderAnalyticsRow, error)
 	GetOrderByID(ctx context.Context, id uuid.UUID) (Order, error)
 	GetProductByID(ctx context.Context, id uuid.UUID) (GetProductByIDRow, error)
 	GetRefreshTokenByHash(ctx context.Context, tokenHash string) (RefreshToken, error)
