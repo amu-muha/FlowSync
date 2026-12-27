@@ -19,3 +19,4 @@ LIMIT $1 OFFSET $2;
 SELECT id, provider, external_event_id, event_type, payload, signature_valid, status, received_at, processed_at
 FROM webhook_events
 WHERE id = $1;
+
