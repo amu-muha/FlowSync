@@ -73,3 +73,4 @@ export function useWebSocket(enabled: boolean, onEvent: (msg: WSMessage) => void
 
   return { connected };
 }
+
