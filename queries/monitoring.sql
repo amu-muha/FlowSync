@@ -63,3 +63,4 @@ RETURNING id, original_event_id, event_type, queue_name, payload, failure_reason
 -- name: DeleteDeadLetterEvent :execrows
 DELETE FROM dead_letter_events
 WHERE id = $1;
+
