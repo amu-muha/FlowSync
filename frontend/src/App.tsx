@@ -1,26 +1,115 @@
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
+import { Layout } from './components/Layout';
+import { ProtectedRoute } from './components/ProtectedRoute';
+import { LandingPage } from './pages/LandingPage';
+import { LoginPage } from './pages/LoginPage';
+import { CustomerDashboardPage } from './pages/customer/CustomerDashboardPage';
+import { ProductsPage } from './pages/customer/ProductsPage';
+import { CreateOrderPage } from './pages/customer/CreateOrderPage';
+import { OrderTrackingPage } from './pages/customer/OrderTrackingPage';
+import { OrderHistoryPage } from './pages/customer/OrderHistoryPage';
+import { NotificationsPage } from './pages/customer/NotificationsPage';
+import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
+import { EventMonitoringPage } from './pages/admin/EventMonitoringPage';
+import { WorkerMonitoringPage } from './pages/admin/WorkerMonitoringPage';
+import { DeadLetterQueuePage } from './pages/admin/DeadLetterQueuePage';
+import { WebhookMonitoringPage } from './pages/admin/WebhookMonitoringPage';
+
 export default function App() {
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-6">
-      <div className="max-w-xl w-full rounded-2xl border border-slate-800 bg-slate-900/70 p-8 shadow-xl">
-        <div className="inline-flex items-center gap-2 rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-400 border border-emerald-500/20 mb-4">
-          Event-Driven Architecture
-        </div>
-        <h1 className="text-3xl font-bold tracking-tight text-white">FlowSync</h1>
-        <p className="mt-2 text-slate-400">
-          Distributed Order Processing &amp; Real-Time Notification Platform.
-        </p>
-        <div className="mt-6 grid grid-cols-2 gap-3 text-sm">
-          <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
-            <div className="text-slate-400">Backend</div>
-            <div className="font-semibold text-white">Go + Chi + pgx + RabbitMQ</div>
-          </div>
-          <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
-            <div className="text-slate-400">Frontend</div>
-            <div className="font-semibold text-white">React + TypeScript + Tailwind</div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <AuthProvider>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/products" element={<ProductsPage />} />
+
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute roles={['CUSTOMER']}>
+                <CustomerDashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/orders/new"
+            element={
+              <ProtectedRoute roles={['CUSTOMER']}>
+                <CreateOrderPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/orders/history"
+            element={
+              <ProtectedRoute roles={['CUSTOMER']}>
+                <OrderHistoryPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/orders/:id"
+            element={
+              <ProtectedRoute>
+                <OrderTrackingPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/notifications"
+            element={
+              <ProtectedRoute>
+                <NotificationsPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute roles={['ADMIN', 'MANAGER']}>
+                <AdminDashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/events"
+            element={
+              <ProtectedRoute roles={['ADMIN']}>
+                <EventMonitoringPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/workers"
+            element={
+              <ProtectedRoute roles={['ADMIN']}>
+                <WorkerMonitoringPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/dlq"
+            element={
+              <ProtectedRoute roles={['ADMIN']}>
+                <DeadLetterQueuePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/webhooks"
+            element={
+              <ProtectedRoute roles={['ADMIN']}>
+                <WebhookMonitoringPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    </AuthProvider>
   );
 }
-
