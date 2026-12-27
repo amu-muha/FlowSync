@@ -235,3 +235,4 @@ func mapWebhookDTO(r db.WebhookEvent) WebhookEventDTO {
 		ProcessedAt:     processedAt,
 	}
 }
+
