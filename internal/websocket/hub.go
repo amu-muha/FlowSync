@@ -198,4 +198,3 @@ func writeWSError(w http.ResponseWriter, status int, msg string) {
 		"message": msg,
 	})
 }
-
