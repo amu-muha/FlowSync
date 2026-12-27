@@ -1,0 +1,88 @@
+name: FlowSync CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    name: Go Build, Vet & Test
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: flowsync
+          POSTGRES_PASSWORD: flowsync
+          POSTGRES_DB: flowsync
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U flowsync -d flowsync"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      rabbitmq:
+        image: rabbitmq:3.13-management-alpine
+        env:
+          RABBITMQ_DEFAULT_USER: flowsync
+          RABBITMQ_DEFAULT_PASS: flowsync
+        ports:
+          - 5672:5672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+
+      - name: Go Vet & Build
+        run: |
+          go vet ./...
+          go build ./...
+
+      - name: Run Migrations
+        run: |
+          go run github.com/pressly/goose/v3/cmd/goose@latest -dir migrations postgres "postgres://flowsync:flowsync@localhost:5432/flowsync?sslmode=disable" up
+
+      - name: Run Unit & Integration Tests
+        env:
+          INTEGRATION_TEST: "true"
+          DATABASE_URL: postgres://flowsync:flowsync@localhost:5432/flowsync?sslmode=disable
+          RABBITMQ_URL: amqp://flowsync:flowsync@localhost:5672/
+        run: go test -race -v ./...
+
+  frontend:
+    name: React + TypeScript Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install & Build
+        working-directory: frontend
+        run: |
+          npm install
+          npm run build
+
+  docker:
+    name: Docker Build Check
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Backend Image
+        run: docker build -t flowsync-backend:ci .
+      - name: Build Frontend Image
+        run: docker build -t flowsync-frontend:ci ./frontend
