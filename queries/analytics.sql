@@ -22,3 +22,4 @@ SELECT
 SELECT COUNT(*)::bigint AS unpublished_count
 FROM outbox_events
 WHERE published_at IS NULL;
+
