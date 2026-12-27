@@ -138,6 +138,7 @@ func newRouter(cfg *config.Config, pool *pgxpool.Pool, wsHub *ws.Hub) http.Handl
 	webhookHandler := webhook.NewHandler(webhookSvc)
 
 	eventHandler := event.NewHandler(event.NewPGXStore(pool), queries)
+	analyticsHandler := event.NewAnalyticsHandler(queries)
 	workerHandler := worker.NewHandler(queries, cfg.WorkerHeartbeatInterval)
 
 	r.Get("/ws", ws.ServeWS(authSvc, wsHub))
@@ -228,6 +229,14 @@ func newRouter(cfg *config.Config, pool *pgxpool.Pool, wsHub *ws.Hub) http.Handl
 			r.Get("/{id}", eventHandler.GetDeadLetter)
 			r.Post("/{id}/replay", eventHandler.ReplayDeadLetter)
 			r.Delete("/{id}", eventHandler.DeleteDeadLetter)
+		})
+
+		r.Route("/analytics", func(r chi.Router) {
+			r.Use(appmw.Authenticate(authSvc))
+			r.With(appmw.RequireRole(auth.RoleAdmin, auth.RoleManager)).Get("/orders", analyticsHandler.Orders)
+			r.With(appmw.RequireRole(auth.RoleAdmin)).Get("/events", analyticsHandler.Events)
+			r.With(appmw.RequireRole(auth.RoleAdmin)).Get("/workers", analyticsHandler.Workers)
+			r.With(appmw.RequireRole(auth.RoleAdmin)).Get("/failures", analyticsHandler.Failures)
 		})
 	})
 
