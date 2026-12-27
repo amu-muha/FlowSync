@@ -19,3 +19,4 @@ WHERE id = $1 AND user_id = $2;
 UPDATE notifications
 SET is_read = TRUE, read_at = NOW()
 WHERE user_id = $1 AND is_read = FALSE;
+
