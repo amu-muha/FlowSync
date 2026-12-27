@@ -87,3 +87,4 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}, retryO
 export function formatCents(cents: number): string {
   return `$${(cents / 100).toFixed(2)}`;
 }
+
