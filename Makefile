@@ -1,6 +1,6 @@
 .PHONY: up down logs migrate-up migrate-down sqlc run-api test tidy
 
-DB_URL ?= postgres://flowsync:flowsync@localhost:5432/flowsync?sslmode=disable
+DB_URL ?= postgres://flowsync:flowsync@localhost:55432/flowsync?sslmode=disable
 
 up:
 	docker compose up -d
