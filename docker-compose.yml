@@ -34,22 +34,23 @@ services:
       retries: 10
 
   migrate:
-    build: .
+    build:
+      context: .
+      network: host
     profiles: ["fullstack"]
-    command:
-      - goose
-      - -dir
-      - /app/migrations
-      - postgres
-      - postgres://${POSTGRES_USER:-flowsync}:${POSTGRES_PASSWORD:-flowsync}@postgres:5432/${POSTGRES_DB:-flowsync}?sslmode=disable
-      - up
+    command: ["migrate"]
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-flowsync}:${POSTGRES_PASSWORD:-flowsync}@postgres:5432/${POSTGRES_DB:-flowsync}?sslmode=disable
+      MIGRATIONS_DIR: /app/migrations
     depends_on:
       postgres:
         condition: service_healthy
     restart: "no"
 
   api:
-    build: .
+    build:
+      context: .
+      network: host
     profiles: ["fullstack"]
     command: ["api"]
     environment:
@@ -71,7 +72,9 @@ services:
     restart: unless-stopped
 
   event-publisher:
-    build: .
+    build:
+      context: .
+      network: host
     profiles: ["fullstack"]
     command: ["event-publisher"]
     environment:
@@ -88,7 +91,9 @@ services:
     restart: unless-stopped
 
   inventory-worker:
-    build: .
+    build:
+      context: .
+      network: host
     profiles: ["fullstack"]
     command: ["inventory-worker"]
     environment:
@@ -106,7 +111,9 @@ services:
     restart: unless-stopped
 
   email-worker:
-    build: .
+    build:
+      context: .
+      network: host
     profiles: ["fullstack"]
     command: ["email-worker"]
     environment:
@@ -124,7 +131,9 @@ services:
     restart: unless-stopped
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      network: host
     profiles: ["fullstack"]
     ports:
       - "3000:80"
